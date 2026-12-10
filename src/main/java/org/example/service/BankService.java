@@ -1,4 +1,9 @@
-package org.example;
+package org.example.service;
+
+import org.example.model.TransactionType;
+import org.example.model.BankAccount;
+import org.example.model.Transaction;
+import org.example.model.User;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

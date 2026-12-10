@@ -1,44 +1,96 @@
 package org.example;
 
+import org.example.model.BankAccount;
+import org.example.model.Transaction;
+import org.example.model.TransactionType;
+import org.example.model.User;
+import org.example.service.AnalyticsService;
+import org.example.service.BankService;
+
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
+import java.util.ArrayList;
 
 public class Main {
     public static void main(String[] args) {
+        User user = new User("user1", "John Doe");
 
-        User user1 = new User("123", "Anna");
-        User user2 = new User("123", "Maria");
+        BankService bankService = new BankService();
+        AnalyticsService analyticsService = new AnalyticsService();
 
-        System.out.println(user1.equals(user2));
+        BankAccount acc1 = bankService.createAccount(user, "ACC123");
+        BankAccount acc2 = bankService.createAccount(user, "ACC456");
 
-//        User user = new User("user1", "Jhon Doe");
-//
-//        BankService bankService = new BankService();
-//
-//        bankService.createAccount(user, "ACC123");
-//        bankService.createAccount(user, "ACC456");
-//
-//        List<BankAccount> accounts = user.getAccounts();
-//        BankAccount acc1 = accounts.get(0);
-//        BankAccount acc2 = accounts.get(1);
-//
-//        acc1.deposit(new BigDecimal("1000"));
-//
-//        System.out.println("Перевод средств: " + bankService.transfer(acc1, acc2, new BigDecimal("500")));
-////        System.out.println(bankService.transfer(acc1, acc2, new BigDecimal("600")));
-////        System.out.println(bankService.transfer(acc1, acc2, new BigDecimal("-100")));
-////        System.out.println(bankService.transfer(acc1, acc2, new BigDecimal("0")));
-//
-//        System.out.println("Внесли: " + acc1.deposit(new BigDecimal("200")));
-//        System.out.println("Сняли: " + acc1.withdraw(new BigDecimal("100")));
-//
-//        System.out.println("Баланс счета ACC1: " + acc1.getBalance());
-//        System.out.println("Баланс счета ACC2: " + acc2.getBalance());
-//
-//        System.out.println("История транзакций счета ACC123: ");
-//        System.out.println(bankService.getTransactionHistory(acc1));
-//
-//        System.out.println("Общий баланс: " + bankService.getTotalBalance(user));
+        acc1.deposit(new BigDecimal("50000"));
+        acc2.deposit(new BigDecimal("30000"));
 
+        Transaction payment1 = Transaction.builder()
+            .id(UUID.randomUUID().toString())
+            .amount(new BigDecimal("5000"))
+            .type(TransactionType.PAYMENT)
+            .category("Food")
+            .date(LocalDateTime.now())
+            .sourceAccount(acc1)
+            .build();
+
+        Transaction payment2 = Transaction.builder()
+            .id(UUID.randomUUID().toString())
+            .amount(new BigDecimal("15000"))
+            .type(TransactionType.PAYMENT)
+            .category("Shopping")
+            .date(LocalDateTime.now())
+            .sourceAccount(acc1)
+            .build();
+
+        Transaction payment3 = Transaction.builder()
+            .id(UUID.randomUUID().toString())
+            .amount(new BigDecimal("25000"))
+            .type(TransactionType.PAYMENT)
+            .category("Travel")
+            .date(LocalDateTime.now())
+            .sourceAccount(acc2)
+            .build();
+
+        acc1.addTransaction(payment1);
+        acc1.addTransaction(payment2);
+        acc2.addTransaction(payment3);
+
+        bankService.transfer(acc1, acc2, new BigDecimal("500"));
+
+        acc1.withdraw(new BigDecimal("1000"));
+
+//        analyticsService.analyzePerformance(user);
+
+        List<Transaction> filteredTransactions = analyticsService.filterTransactions(user,
+            transaction -> transaction.getAmount().compareTo(new BigDecimal("10000"))> 0
+        && transaction.getType() == TransactionType.PAYMENT);
+        System.out.println(filteredTransactions);
+
+        List<String> transformedTransactions = analyticsService.transformTransactions(user,
+            transaction -> "Категория: " + transaction.getCategory()
+                + ", сумма: " + transaction.getAmount());
+        System.out.println(transformedTransactions);
+
+        analyticsService.processTransactions(user,
+            transaction -> System.out.println("Транзакция: " + transaction.getCategory()
+                + ", сумма: " + transaction.getAmount()));
+
+        List<Transaction> createdTransactionList =
+            analyticsService.createTransactionList(ArrayList::new);
+        System.out.println(createdTransactionList);
+
+        List<Transaction> anotherList = new ArrayList<>();
+        anotherList.add(payment1);
+        anotherList.add(payment2);
+        List<Transaction> mergedTransactionLists = analyticsService.mergeTransactionLists(anotherList, filteredTransactions,
+            (list1, list2) -> {
+            List<Transaction> result = new ArrayList<>(list1);
+            result.addAll(list2);
+            return result;
+            }
+        );
+        System.out.println(mergedTransactionLists);
     }
 }
