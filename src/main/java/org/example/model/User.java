@@ -20,7 +20,19 @@ public class User {
     @ToString.Exclude
     private List<BankAccount> accounts = new ArrayList<>();
 
+    @Getter
+    @ToString.Exclude
+    private String phone;
+
+    @Getter
+    @ToString.Exclude
+    private String email;
+
     public User(String id, String name) {
+        this(id, name, null, null);
+    }
+
+    public User(String id, String name, String phone, String email) {
         if(id == null || id.isBlank()){
             throw new IllegalArgumentException("ID не может быть пустым");
         }
@@ -29,6 +41,8 @@ public class User {
         }
         this.id = id;
         this.name = name;
+        this.phone = phone;
+        this.email = email;
     }
 
     public List<BankAccount> getAccounts(){

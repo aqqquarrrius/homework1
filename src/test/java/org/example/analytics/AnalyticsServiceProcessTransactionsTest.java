@@ -1,4 +1,4 @@
-package org.example.service;
+package org.example.analytics;
 
 import org.example.model.BankAccount;
 import org.example.model.Transaction;

@@ -1,4 +1,4 @@
-package org.example.service;
+package org.example.analytics;
 
 import org.example.model.BankAccount;
 import org.example.model.Transaction;
@@ -12,10 +12,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class AnalyticsServiceFilterTransactionsTest {
+public class AnalyticsServiceTransformTransactionsTest {
     private AnalyticsService analyticsService;
 
     @BeforeEach
@@ -25,21 +24,52 @@ public class AnalyticsServiceFilterTransactionsTest {
 
     @Test
     void shouldReturnEmptyListWhenUserIsNull() {
-        List<Transaction> result = analyticsService.filterTransactions(null, transaction -> true);
+        List<String> result = analyticsService.transformTransactions(null, Transaction::getCategory);
         assertTrue(result.isEmpty());
     }
 
     @Test
-    void shouldReturnEmptyListWhenPredicateIsNull() {
+    void shouldReturnEmptyListWhenFunctionIsNull() {
         User user = new User("1", "Anna");
-        List<Transaction> result = analyticsService.filterTransactions(user, null);
+        List<String> result = analyticsService.transformTransactions(user, null);
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldTransformTransactionsToStrings() {
+        User user = new User("1", "Anna");
+        BankAccount bankAccount = new BankAccount("1", user);
+        user.addAccount(bankAccount);
+        Transaction transaction1 = Transaction.builder()
+            .id("1")
+            .amount(new BigDecimal("200"))
+            .type(TransactionType.PAYMENT)
+            .category("FOOD")
+            .date(LocalDateTime.now())
+            .sourceAccount(bankAccount)
+            .build();
+
+        Transaction transaction2 = Transaction.builder()
+            .id("2")
+            .amount(new BigDecimal("900"))
+            .type(TransactionType.DEPOSIT)
+            .category("TRANSPORT")
+            .date(LocalDateTime.now())
+            .targetAccount(bankAccount)
+            .build();
+
+        bankAccount.addTransaction(transaction1);
+        bankAccount.addTransaction(transaction2);
+        List<String> result = analyticsService.transformTransactions(user, Transaction::getCategory);
+        assertEquals(2, result.size());
+        assertEquals(transaction1.getCategory(), result.get(0));
+        assertEquals(transaction2.getCategory(), result.get(1));
     }
 
     @Test
     void shouldReturnEmptyListWhenUserHasNoAccounts() {
         User user = new User("1", "Anna");
-        List<Transaction> result = analyticsService.filterTransactions(user, transaction -> false);
+        List<String> result = analyticsService.transformTransactions(user, Transaction::getCategory);
         assertTrue(result.isEmpty());
     }
 
@@ -48,66 +78,41 @@ public class AnalyticsServiceFilterTransactionsTest {
         User user = new User("1", "Anna");
         BankAccount bankAccount = new BankAccount("1", user);
         user.addAccount(bankAccount);
-        List<Transaction> result = analyticsService.filterTransactions(user, transaction -> false);
+        List<String> result = analyticsService.transformTransactions(user, Transaction::getCategory);
         assertTrue(result.isEmpty());
     }
 
     @Test
-    void shouldReturnOnlyMatchingTransactions() {
+    void shouldTransformTransactionsFromMultipleAccounts() {
         User user = new User("1", "Anna");
-        BankAccount bankAccount = new BankAccount("1", user);
-        user.addAccount(bankAccount);
+        BankAccount bankAccount1 = new BankAccount("1", user);
+        user.addAccount(bankAccount1);
         Transaction transaction1 = Transaction.builder()
             .id("1")
             .amount(new BigDecimal("200"))
             .type(TransactionType.PAYMENT)
             .category("FOOD")
             .date(LocalDateTime.now())
-            .sourceAccount(bankAccount)
+            .sourceAccount(bankAccount1)
             .build();
 
+        BankAccount bankAccount2 = new BankAccount("2", user);
+        user.addAccount(bankAccount2);
         Transaction transaction2 = Transaction.builder()
             .id("2")
             .amount(new BigDecimal("900"))
             .type(TransactionType.DEPOSIT)
             .category("TRANSPORT")
             .date(LocalDateTime.now())
-            .targetAccount(bankAccount)
+            .targetAccount(bankAccount2)
             .build();
 
-        bankAccount.addTransaction(transaction1);
-        bankAccount.addTransaction(transaction2);
-        List<Transaction> result = analyticsService.filterTransactions(user, transaction -> transaction.getType() == TransactionType.PAYMENT);
-        assertEquals(1, result.size());
-        assertSame(transaction1, result.get(0));
-    }
+        bankAccount1.addTransaction(transaction1);
+        bankAccount2.addTransaction(transaction2);
 
-    @Test
-    void shouldReturnEmptyListWhenNoTransactionsMatch() {
-        User user = new User("1", "Anna");
-        BankAccount bankAccount = new BankAccount("1", user);
-        user.addAccount(bankAccount);
-        Transaction transaction1 = Transaction.builder()
-            .id("1")
-            .amount(new BigDecimal("200"))
-            .type(TransactionType.PAYMENT)
-            .category("FOOD")
-            .date(LocalDateTime.now())
-            .sourceAccount(bankAccount)
-            .build();
-
-        Transaction transaction2 = Transaction.builder()
-            .id("2")
-            .amount(new BigDecimal("900"))
-            .type(TransactionType.DEPOSIT)
-            .category("TRANSPORT")
-            .date(LocalDateTime.now())
-            .targetAccount(bankAccount)
-            .build();
-
-        bankAccount.addTransaction(transaction1);
-        bankAccount.addTransaction(transaction2);
-        List<Transaction> result = analyticsService.filterTransactions(user, transaction -> false);
-        assertTrue(result.isEmpty());
+        List<String> result = analyticsService.transformTransactions(user, Transaction::getCategory);
+        assertEquals(2, result.size());
+        assertEquals(transaction1.getCategory(), result.get(0));
+        assertEquals(transaction2.getCategory(), result.get(1));
     }
 }

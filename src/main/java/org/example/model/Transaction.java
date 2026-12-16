@@ -25,9 +25,16 @@ public class Transaction {
     private LocalDateTime date;
     private BankAccount sourceAccount;
     private BankAccount targetAccount;
+    private String merchantName;
+    private String merchantCategoryCode;
+    private String cardNumber;
+    private String bankName;
+    private String digitalWalletId;
 
     @Builder
-    public Transaction(String id, BigDecimal amount, TransactionType type, String category, LocalDateTime date, BankAccount sourceAccount, BankAccount targetAccount) {
+    public Transaction(String id, BigDecimal amount, TransactionType type, String category, LocalDateTime date,
+                       BankAccount sourceAccount, BankAccount targetAccount, String merchantName, String merchantCategoryCode,
+                       String cardNumber, String bankName, String digitalWalletId) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Поле ID не может быть пустым");
         }
@@ -47,6 +54,11 @@ public class Transaction {
         this.date = date;
         this.sourceAccount = sourceAccount;
         this.targetAccount = targetAccount;
+        this.merchantName = merchantName;
+        this.merchantCategoryCode = merchantCategoryCode;
+        this.cardNumber = cardNumber;
+        this.bankName = bankName;
+        this.digitalWalletId = digitalWalletId;
         validateAccounts();
     }
     private void validateAccounts() {

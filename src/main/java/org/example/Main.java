@@ -4,8 +4,8 @@ import org.example.model.BankAccount;
 import org.example.model.Transaction;
 import org.example.model.TransactionType;
 import org.example.model.User;
-import org.example.service.AnalyticsService;
-import org.example.service.BankService;
+import org.example.analytics.AnalyticsService;
+import org.example.account.BankService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

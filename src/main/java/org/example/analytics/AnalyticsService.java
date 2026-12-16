@@ -1,10 +1,13 @@
-package org.example.service;
+package org.example.analytics;
 
+import org.example.logging.LogExecutionTime;
 import org.example.model.TransactionType;
 import org.example.model.BankAccount;
 import org.example.model.Transaction;
 import org.example.model.User;
+import org.example.logging.ExecutionTimeLogger;
 
+import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -24,22 +27,32 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class AnalyticsService {
-
+    @LogExecutionTime
     public BigDecimal getMonthlySpendingByCategory(
         BankAccount bankAccount, String category) {
-        if (bankAccount == null || category == null || category.isBlank()) {
-            return BigDecimal.ZERO;
-        }
+        Supplier<BigDecimal> action = () -> {
+            if (bankAccount == null || category == null || category.isBlank()) {
+                return BigDecimal.ZERO;
+            }
 
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime oneMonthAgo = now.minusMonths(1);
-        List<Transaction> transactions = bankAccount.getTransactions();
-        return transactions.stream()
-            .filter(transaction -> transaction.getType() == TransactionType.PAYMENT)
-            .filter(transaction -> Objects.equals(transaction.getCategory(), category))
-            .filter(transaction -> !transaction.getDate().isBefore(oneMonthAgo) && !transaction.getDate().isAfter(now))
-            .map(Transaction::getAmount)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime oneMonthAgo = now.minusMonths(1);
+            List<Transaction> transactions = bankAccount.getTransactions();
+            return transactions.stream()
+                .filter(transaction -> transaction.getType() == TransactionType.PAYMENT)
+                .filter(transaction -> Objects.equals(transaction.getCategory(), category))
+                .filter(transaction -> !transaction.getDate().isBefore(oneMonthAgo) && !transaction.getDate().isAfter(now))
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        };
+        try {
+            Method method = AnalyticsService.class.getMethod(
+                "getMonthlySpendingByCategory", BankAccount.class, String.class);
+            return new ExecutionTimeLogger().execute(method, action);
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException("Не удалось найти метод аналитики", e);
+        }
     }
 
     public Map<String, BigDecimal> getMonthlySpendingByCategories(User user, Set<String> categories) {
@@ -99,32 +112,42 @@ public class AnalyticsService {
             .toList();
     }
 
+    @LogExecutionTime
     public PriorityQueue<Transaction> getTopNLargestTransactions(User user, int n) {
-        if (user == null || n <= 0) {
-            return new PriorityQueue<>();
+        Supplier<PriorityQueue<Transaction>> action = () -> {
+            if (user == null || n <= 0) {
+                return new PriorityQueue<>();
+            }
+            return user.getAccounts().stream()
+                .flatMap(account -> account.getTransactions().stream())
+                .filter(transaction -> transaction.getType() == TransactionType.PAYMENT)
+                .collect(
+                    () -> new PriorityQueue<>(
+                        Comparator.comparing(Transaction::getAmount)
+                    ),
+                    (queue, transaction) -> {
+                        queue.add(transaction);
+
+                        if (queue.size() > n) {
+                            queue.poll();
+                        }
+                    },
+                    (queue1, queue2) -> {
+                        queue1.addAll(queue2);
+
+                        while (queue1.size() > n) {
+                            queue1.poll();
+                        }
+                    }
+                );
+        };
+        try {
+            Method method = AnalyticsService.class.getMethod(
+                "getTopNLargestTransactions", User.class, int.class);
+            return new ExecutionTimeLogger().execute(method, action);
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException("Не удалось найти метод аналитики", e);
         }
-        return user.getAccounts().stream()
-            .flatMap(account -> account.getTransactions().stream())
-            .filter(transaction -> transaction.getType() == TransactionType.PAYMENT)
-            .collect(
-                () -> new PriorityQueue<>(
-                    Comparator.comparing(Transaction::getAmount)
-                ),
-                (queue, transaction) -> {
-                    queue.add(transaction);
-
-                    if (queue.size() > n) {
-                        queue.poll();
-                    }
-                },
-                (queue1, queue2) -> {
-                    queue1.addAll(queue2);
-
-                    while (queue1.size() > n) {
-                        queue1.poll();
-                    }
-                }
-            );
     }
 
     public void analyzePerformance(User user) {
@@ -252,4 +275,3 @@ public class AnalyticsService {
         return function.apply(list1, list2);
     }
 }
-
